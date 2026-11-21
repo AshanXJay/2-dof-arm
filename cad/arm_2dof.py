@@ -327,6 +327,67 @@ def make_tilt_cradle():
     return solid(shape.cut(cuts), "tilt_cradle")
 
 
+def make_tilt_cradle_monolithic(fillet_r=0.5):
+    """Monolithic tilt cradle fusing tilt_cradle, pivot_spacer, and stepped axis pin.
+    
+    Eliminates post-print assembly and increases rigidity for the anti-gravity rig.
+    Includes small stress-relief fillets where the spacer meets the cradle wall
+    and where the axis meets the spacer face.
+    """
+    import math
+    H = PIVOT_H
+    L = CR_HALF_LEN
+    W_OUT = CR_OUTER_HALF_W
+    W_IN = CR_INNER_HALF_W
+    shape = union(
+        box(-L, L, -W_OUT, -W_IN, H - CR_BELOW, H + CR_ABOVE),
+        box(-L, L, W_IN, W_OUT, H - CR_BELOW, H + CR_ABOVE),
+        box(-L, L, -W_OUT, W_OUT, H - CR_BELOW, H - CR_BELOW + CR_FLOOR_T))
+    half_w = (HORN_ARM_W + CL_HORN_W) / 2.0
+    cuts = [
+        # Horn recess and servo fasteners on -Y face
+        box(-L - 1, L + 1, -W_OUT - 1, Y_HORN_FLOOR, H - half_w, H + half_w),
+        ycyl((HORN_HUB_D + CL_HORN_W) / 2.0, -W_OUT - 1, Y_HORN_FLOOR, 0, H),
+        ycyl(CENTER_ACCESS_D / 2.0, -W_OUT - 1, -W_IN + 1, 0, H),
+        yslot(-9.5, H, "x", 8.0, M2_PILOT - 0.2, -W_OUT - 1, -W_IN + 1),
+        yslot(9.5, H, "x", 8.0, M2_PILOT - 0.2, -W_OUT - 1, -W_IN + 1),
+        # Laser holder floor mounts
+        zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, -LH_BOLT_X, 0),
+        zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, LH_BOLT_X, 0),
+    ]
+    cradle_base = shape.cut(cuts).removeSplitter()
+
+    # Integrated spacer: diameter 8mm, spanning from cradle wall (y=17.0) to y=21.0
+    spacer = ycyl(PIVOT_SPACER_D / 2.0, W_OUT, W_OUT + PIVOT_SPACER_W, 0, H)
+
+    # Integrated stepped axis pin:
+    # Shaft: 3mm diameter from y=10.5 (1.5mm inner protrusion) to y=26.5
+    # Head: 5.5mm diameter from y=26.5 to y=29.5
+    axis = union(
+        ycyl(1.5, Y_PIVOT_ARM_OUT - PIVOT_SCREW_LEN, Y_PIVOT_ARM_OUT, 0, H),
+        ycyl(2.75, Y_PIVOT_ARM_OUT, Y_PIVOT_ARM_OUT + 3.0, 0, H)
+    )
+
+    fused = union(cradle_base, spacer, axis)
+
+    if fillet_r > 0:
+        edge_spacer_cradle = [
+            e for e in fused.Edges
+            if abs(e.BoundBox.YMin - W_OUT) < 0.01 and abs(e.BoundBox.YMax - W_OUT) < 0.01
+            and abs(e.Length - 2 * math.pi * (PIVOT_SPACER_D / 2.0)) < 0.01
+        ][0]
+        edge_axis_spacer = [
+            e for e in fused.Edges
+            if abs(e.BoundBox.YMin - (W_OUT + PIVOT_SPACER_W)) < 0.01
+            and abs(e.BoundBox.YMax - (W_OUT + PIVOT_SPACER_W)) < 0.01
+            and abs(e.Length - 2 * math.pi * 1.5) < 0.01
+        ][0]
+        filleted = fused.makeFillet(fillet_r, [edge_spacer_cradle, edge_axis_spacer])
+        return solid(filleted, "tilt_cradle_monolithic")
+
+    return solid(fused, "tilt_cradle_monolithic")
+
+
 def make_laser_holder():
     H = PIVOT_H
     z_bot = H - CR_BELOW + CR_FLOOR_T

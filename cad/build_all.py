@@ -32,6 +32,19 @@ for index, (name, shape) in enumerate(printed.items(), start=1):
     print("%-26s %6.1f x %6.1f x %6.1f mm  %7.1f cm3  facets %d" % (
         stem, bb.XLength, bb.YLength, bb.ZLength, shape.Volume / 1000.0, mesh.CountFacets))
 
+# Build monolithic tilt cradle (combining cradle, spacer, and stepped axis pin)
+mono_shape = arm.make_tilt_cradle_monolithic()
+mono_oriented = arm.print_orientation("tilt_cradle", mono_shape)
+mono_mesh = MeshPart.meshFromShape(Shape=mono_oriented, LinearDeflection=0.01,
+                                   AngularDeflection=0.15, Relative=False)
+mono_mesh.write(os.path.join(STL_DIR, "tilt_cradle_monolithic.stl"))
+mono_oriented.exportStep(os.path.join(STEP_DIR, "tilt_cradle_monolithic.step"))
+mono_shape.exportStep(os.path.join(STEP_DIR, "tilt_cradle_monolithic_home_pose.step"))
+bb_mono = mono_oriented.BoundBox
+print("%-26s %6.1f x %6.1f x %6.1f mm  %7.1f cm3  facets %d" % (
+    "tilt_cradle_monolithic", bb_mono.XLength, bb_mono.YLength, bb_mono.ZLength,
+    mono_shape.Volume / 1000.0, mono_mesh.CountFacets))
+
 doc = arm.build_document()
 doc.saveAs(os.path.join(HERE, "arm_2dof.FCStd"))
 assembly = [obj.Shape for obj in doc.Objects

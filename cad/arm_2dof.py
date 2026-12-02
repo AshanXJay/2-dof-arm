@@ -43,31 +43,6 @@ HORN_ROOT_W = 5.5     # arm width at the hub centre, tapering to the tip
 LASER_D = 6.0
 LASER_LEN = 12.0
 
-# Webcam: Logitech C270 (P/N 860-000441). Not measured: Logitech's published size
-# is 72.9 x 31.9 x 66.6 mm with the clip. Check these against the real camera.
-CAM_HEAD_W = 73.0     # across the front (world Y)
-CAM_HEAD_H = 32.0     # head height
-CAM_HEAD_D = 26.0     # head depth, front to back
-CAM_CLIP_W = 30.0     # clip foot width
-CAM_CLIP_D = 36.0     # clip foot length when folded open flat behind the head
-CAM_CLIP_T = 6.0      # clip foot thickness, also lifts the head off the shelf
-CAM_LENS_Y = -18.0    # lens centre from the head centre, seen from the front it is on the left
-
-# Webcam mount: a shelf in front of the riser; the camera stands on it as it would on a desk
-CAM_SHELF_Z = 26.0    # shelf top above the table
-CAM_SHELF_T = 4.0
-CAM_X0 = 48.0         # rear of the mount, clear of the riser flange
-CAM_X1 = 100.0        # front of the shelf and of the camera head
-CAM_WALL_Y = 22.0     # inner face of the two side walls
-CAM_WALL_T = 4.0
-CAM_FOOT_T = 4.0      # plate that screws onto the base
-CAM_SCREW_X = 59.0    # 2 x M3 screws into nuts in the base underside
-CAM_SCREW_Y = 14.0
-CAM_ACCESS_D = 6.5    # screwdriver holes in the shelf, above the screws
-CAM_STRAP_W = 3.0     # zip-tie slots, around the clip foot
-CAM_STRAP_L = 5.0
-CAM_STRAP_XS = (52.0, 66.0)
-
 # Printing clearances
 CL_POCKET = 0.25      # per side, servo pockets
 CL_BORE = 0.2         # on diameter, laser bore
@@ -293,10 +268,6 @@ def make_base_plate():
     for sx in (-1, 1):
         for sy in (-1, 1):
             cuts.append(zcyl(BASE_CORNER_D / 2.0, -1, BASE_T + 1, sx * corner, sy * corner))
-    # Webcam mount screws: clearance holes with nut pockets underneath
-    for sy in (-1, 1):
-        cuts.append(zcyl(M3_CLEAR / 2.0, -1, BASE_T + 1, CAM_SCREW_X, sy * CAM_SCREW_Y))
-        cuts.append(hex_nut_pocket_z(M3_NUT_AF, CAM_SCREW_X, sy * CAM_SCREW_Y, -1, M3_NUT_H))
     # Engraved arrow on the top face pointing at the laser's home direction
     pts = [V(half - 6, 0, BASE_T - 0.6), V(half - 16, 5, BASE_T - 0.6),
            V(half - 16, -5, BASE_T - 0.6), V(half - 6, 0, BASE_T - 0.6)]
@@ -416,35 +387,6 @@ def make_pivot_spacer():
                  "pivot_spacer")
 
 
-def make_camera_mount():
-    """Shelf for the C270 in front of the riser, below the laser beam.
-    The two side walls stand on the base and step down to the table past its front edge.
-    The clip, folded open flat, lies on the shelf and is held with two zip ties."""
-    half = BASE_SIZE / 2.0
-    w_in, w_out = CAM_WALL_Y, CAM_WALL_Y + CAM_WALL_T
-    z_top = CAM_SHELF_Z
-    shape = union(
-        box(CAM_X0, CAM_X1, -w_out, w_out, z_top - CAM_SHELF_T, z_top),          # shelf
-        box(CAM_X0, half, -w_out, -w_in, BASE_T, z_top),                          # walls on the base
-        box(CAM_X0, half, w_in, w_out, BASE_T, z_top),
-        box(half, CAM_X1, -w_out, -w_in, 0, z_top),                               # walls on the table
-        box(half, CAM_X1, w_in, w_out, 0, z_top),
-        box(CAM_X0, half, -w_in - 0.01, w_in + 0.01, BASE_T, BASE_T + CAM_FOOT_T))  # foot
-    cuts = []
-    for sy in (-1, 1):
-        cuts.append(zcyl(M3_CLEAR / 2.0, BASE_T - 1, BASE_T + CAM_FOOT_T + 1, CAM_SCREW_X, sy * CAM_SCREW_Y))
-        cuts.append(zcyl(CAM_ACCESS_D / 2.0, z_top - CAM_SHELF_T - 1, z_top + 1,
-                         CAM_SCREW_X, sy * CAM_SCREW_Y))
-        y_slot = sy * (CAM_CLIP_W / 2.0 + 1.0 + CAM_STRAP_W / 2.0)
-        for x in CAM_STRAP_XS:
-            cuts.append(box(x - CAM_STRAP_L / 2.0, x + CAM_STRAP_L / 2.0,
-                            y_slot - CAM_STRAP_W / 2.0, y_slot + CAM_STRAP_W / 2.0,
-                            z_top - CAM_SHELF_T - 1, z_top + 1))
-    # Window in the foot so the home arrow on the base stays visible
-    cuts.append(box(half - 17, half - 5, -7, 7, BASE_T - 1, BASE_T + CAM_FOOT_T + 1))
-    return solid(shape.cut(cuts), "camera_mount")
-
-
 def make_fit_test():
     """Small plate with every critical fit, to test on the real parts before the full print."""
     t = 5.0
@@ -492,17 +434,6 @@ def make_horn_local():
         zcyl(HORN_HUB_D / 2.0, HORN_HUB_BOTTOM, HORN_TOP))
 
 
-def make_webcam():
-    """C270 envelope standing on the shelf, clip open flat behind the head. Lens faces +X."""
-    head_x0 = CAM_X1 - CAM_HEAD_D
-    head_z0 = CAM_SHELF_Z + CAM_CLIP_T
-    head = box(head_x0, CAM_X1, -CAM_HEAD_W / 2.0, CAM_HEAD_W / 2.0, head_z0, head_z0 + CAM_HEAD_H)
-    clip = box(head_x0 - CAM_CLIP_D, head_x0 + 10.0, -CAM_CLIP_W / 2.0, CAM_CLIP_W / 2.0,
-               CAM_SHELF_Z, CAM_SHELF_Z + CAM_CLIP_T)
-    lens = xcyl(5.0, CAM_X1 - 0.01, CAM_X1 + 1.5, CAM_LENS_Y, head_z0 + CAM_HEAD_H / 2.0)
-    return union(head, clip, lens)
-
-
 def _tilt_servo_matrix():
     # Local X to world -Z, local Y to world -X, local Z to world +Y
     return App.Matrix(0, -1, 0, 0,
@@ -536,7 +467,6 @@ def make_vitamins():
         "tilt_horn": (_apply(tilt_horn, m_tilt), "tilt"),
         "laser": (laser, "tilt"),
         "pivot_screw": (pivot, "tilt"),
-        "webcam": (make_webcam(), "fixed"),
     }
 
 
@@ -549,7 +479,6 @@ def make_printed_parts():
         "tilt_cradle": (make_tilt_cradle(), "tilt"),
         "laser_holder": (make_laser_holder(), "tilt"),
         "pivot_spacer": (make_pivot_spacer(), "tilt"),
-        "camera_mount": (make_camera_mount(), "fixed"),
     }
 
 
@@ -578,9 +507,6 @@ def print_orientation(name, shape):
     if name == "laser_holder":
         # Front face on the bed, so the laser bore prints vertical and truly round
         out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(0, 1, 0), 90)).multiply(out.Placement)
-    elif name == "camera_mount":
-        # Upside down, shelf top on the bed; the foot prints as a bridge between the walls
-        out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), 180)).multiply(out.Placement)
     elif name == "pivot_spacer":
         # Flat on the bed, so the hole prints round
         out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), 90)).multiply(out.Placement)
@@ -596,8 +522,7 @@ COLORS = {
     "laser_holder": (0.80, 0.25, 0.25), "pivot_spacer": (0.65, 0.35, 0.75), "pan_servo": (0.15, 0.25, 0.70),
     "tilt_servo": (0.15, 0.25, 0.70), "pan_horn": (0.95, 0.95, 0.95),
     "tilt_horn": (0.95, 0.95, 0.95), "laser": (0.75, 0.55, 0.20),
-    "pivot_screw": (0.6, 0.6, 0.6), "camera_mount": (0.95, 0.80, 0.20),
-    "webcam": (0.12, 0.12, 0.13),
+    "pivot_screw": (0.6, 0.6, 0.6),
 }
 
 

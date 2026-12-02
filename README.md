@@ -35,7 +35,6 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 | `4_tilt_cradle` | 28 x 34 x 21 | 9 g | Floor down |
 | `5_laser_holder` | 17 x 20 x 20 | 8 g | Front face down |
 | `6_pivot_spacer` | 8 x 8 x 4 | under 1 g | Flat |
-| `7_camera_mount` (optional, for the webcam) | 52 x 52 x 26 | about 30 g | Upside down, shelf on the bed |
 
 **Suggested settings:** PLA, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 30% infill. Support should not be needed: the riser's internal cone and cable windows are 45 degrees, and the remaining overhangs are short bridges. Check the preview in your slicer.
 
@@ -45,9 +44,6 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 |---|---|---|
 | SG90 servo with two-arm horn | 2 | Pan and tilt |
 | M2 self-tapping screw, about 6 mm | 4, plus 4 supplied with the servos | Horns to printed parts; servo ears |
-| M3 x 10 screw and nut | 2 | Camera mount to base |
-| Small zip ties (3 mm wide) | 2 | Webcam clip to the camera mount |
-| Logitech C270 webcam (optional) | 1 | Camera for visual servoing |
 | M3 x 16 screw and nut | 1 | Tilt pivot |
 | M3 washers | A few | Shim the pivot spacer gap |
 | M3 x 6 screw | 3 | Laser holder (2) and laser set screw (1) |
@@ -70,8 +66,6 @@ Centre both servos at 90 degrees with the Arduino before fitting the horns.
 8. **Pivot.** Put the spacer in the gap, add washers until the side play is gone without binding, then fit the M3 x 16 screw.
 9. **Laser.** Tilt the cradle to reach underneath, and bolt the holder on through the floor. Slide in the laser so it is flush at the front, then gently tighten the set screw.
 10. **Cables.** Route the tilt servo cable into the upper window and out of the lower one. Leave a loose loop of about 100 mm so it can follow the pan motion. Run the servos slowly the first time, in case anything catches.
-
-11. **Webcam (optional).** Press two M3 nuts into the pockets under the front of the base. Stand the camera mount on the base with its walls over the front edge, then screw it down through the two holes in the shelf. Open the C270 clip out flat, stand the camera on the shelf facing the arrow, and strap the clip down with zip ties through the slots. Tilt the camera head down about 10 degrees to see the target area.
 
 **Safety:** treat the laser as eye-unsafe. Keep the beam below eye level, and test with the laser unpowered first.
 
@@ -110,8 +104,6 @@ The parts in the FCStd file are finished solids, not an editable feature history
 - **Pan and tilt:** no collisions at any tested position across pan -90 to 90 and tilt -90 to 90, using a laser no longer than 12 mm. A longer laser sticks out of the back of the holder and could hit the yoke's rear wall at high up-tilt.
 - **Downward aim:** the beam is blocked by the yoke plate at 39 degrees down, so the nearest reachable point on the table is about 15 cm from the pan axis. Targets at 30-50 cm need only 14-22 degrees.
 - **Pan support:** the pan servo's own shaft carries the upper assembly. The riser's collar sits 0.8 mm below the turntable and only limits wobble. If it rubs, sand it down or increase `COLLAR_GAP`.
-
-- **Webcam:** the camera sits below the beam. It blocks the beam only beyond about 29 degrees down, so the nearest reachable point on the table straight ahead becomes about 22 cm (from 15 cm). Targets at 30-50 cm are unaffected. The camera sizes in `cad/arm_2dof.py` (`CAM_*`) are Logitech's published C270 sizes, not measured; check them against your camera.
 
 ## Where the dimensions came from
 

@@ -83,6 +83,22 @@ far = math.degrees(math.atan2(arm.PIVOT_H, 500.0))
 print("   table targets 300-500 mm away need %.1f-%.1f deg down" % (far, need))
 check(down > need and reach < 300.0, "beam reaches table targets at 30-50 cm")
 
+print("--- Webcam")
+cam_block = None
+for down in range(0, 90):
+    beam = arm.posed(arm.xcyl(0.5, arm.LH_HALF_LEN + 0.1, 800.0, 0, arm.PIVOT_H), "tilt", 0, -down)
+    if any(beam.common(items[n][0]).Volume > 0.01 for n in ("webcam", "camera_mount")):
+        cam_block = down
+        break
+cam_reach = arm.PIVOT_H / math.tan(math.radians(cam_block)) if cam_block else 0.0
+print("   webcam first blocks the beam at %s deg down (nearest table point %.0f mm)" % (cam_block, cam_reach))
+check(cam_block is None or cam_block > need + 3,
+      "webcam stays below the beam for table targets at 30-50 cm (needs up to %.1f deg down)" % need)
+cam_bb = items["webcam"][0].BoundBox
+check(cam_bb.XMin > arm.COLUMN_R + 2.0, "webcam clip clears the riser column (x = %.1f)" % cam_bb.XMin)
+lens_z = arm.CAM_SHELF_Z + arm.CAM_CLIP_T + arm.CAM_HEAD_H / 2.0
+print("   lens about %.0f mm above the table, %.0f mm in front of the pan axis" % (lens_z, arm.CAM_X1))
+
 print("--- Solids and meshes")
 for path in sorted(glob.glob(os.path.join(ROOT, "stl", "*.stl"))):
     name = os.path.basename(path)

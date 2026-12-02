@@ -111,7 +111,7 @@ explode = {
     "riser": (0, 0, 25), "pan_servo": (0, 0, 75), "pan_horn": (0, 0, 115),
     "pan_yoke": (0, 0, 150), "tilt_servo": (0, -35, 150), "tilt_horn": (0, -18, 150),
     "tilt_cradle": (0, 0, 205), "laser_holder": (0, 0, 245), "laser": (45, 0, 245),
-    "pivot_screw": (0, 55, 150), "pivot_spacer": (0, 30, 150),
+    "pivot_spacer": (0, 0, 255),
 }
 fig = plt.figure(figsize=(9, 12))
 ax = fig.add_subplot(1, 1, 1, projection="3d")

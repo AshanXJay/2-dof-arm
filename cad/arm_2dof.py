@@ -54,9 +54,6 @@ M2_PILOT = 1.7        # self-tapping M2 into a slot
 EAR_SLOT_LEN = 3.4    # slot length, absorbs hole spacing differences between brands
 M3_TAP = 2.7          # M3 cut directly into plastic
 M3_CLEAR = 3.3
-M3_PIVOT = 3.1        # tilt pivot running hole, ream with a 3 mm drill
-M3_NUT_AF = 5.7       # nut width across flats, with clearance
-M3_NUT_H = 2.6
 CENTER_ACCESS_D = 5.5  # access to the horn centre screw
 
 # Base and riser
@@ -96,10 +93,21 @@ CR_PLATE_T = 5.0
 CR_BELOW = 12.0
 CR_ABOVE = 9.0
 CR_FLOOR_T = 3.0
-PIVOT_SIDE_GAP = 4.5  # room to slide the cradle horn onto the spline; filled by the spacer
-PIVOT_SPACER_W = 4.0  # printed spacer; shim the remainder with M3 washers
-PIVOT_SPACER_D = 8.0
-PIVOT_SCREW_LEN = 16.0
+PIVOT_SIDE_GAP = 4.5  # room to slide the cradle horn onto the spline; filled by the clip
+
+# Fixed tilt axle, printed on the cradle. The thin neck drops down a slot in the yoke's
+# pivot arm, then sliding the cradle onto the servo locks the journal in the round hole.
+AXLE_NECK_D = 6.0
+AXLE_D = 8.0          # journal that runs in the yoke
+AXLE_BORE_D = 3.3     # screwdriver access to the horn centre screw
+AXLE_HOLE_CL = 0.3    # on diameter, journal in the yoke hole
+AXLE_SLOT_CL = 0.4    # on width, neck in the yoke slot
+AXLE_SHOULDER_IN = 1.1  # neck-to-journal cone starts this far inside the yoke arm
+AXLE_CONE_L = 0.6
+PIVOT_SPACER_W = 4.0  # snap-on clip that keeps the cradle on the servo
+PIVOT_SPACER_D = 9.6
+PIVOT_CLIP_CL = 0.1   # on diameter, clip on the axle neck
+PIVOT_CLIP_MOUTH = 5.3  # clip opening, narrower than the neck so it snaps on
 
 # Laser holder
 LH_HALF_LEN = 10.0
@@ -199,15 +207,6 @@ def hex_nut_pocket_z(af, x, y, z0, z1):
     pts = [V(x + r * math.cos(math.radians(60 * i)),
              y + r * math.sin(math.radians(60 * i)), z0) for i in range(7)]
     return Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, z1 - z0))
-
-
-def hex_nut_pocket_y(af, x, z, y0, y1):
-    """Hex prism on a Y axis, with points up and down so the roof prints without support."""
-    import math
-    r = af / 2.0 / math.cos(math.radians(30))
-    pts = [V(x + r * math.sin(math.radians(60 * i)), y0,
-             z + r * math.cos(math.radians(60 * i))) for i in range(7)]
-    return Part.Face(Part.makePolygon(pts)).extrude(V(0, y1 - y0, 0))
 
 
 def port_cutter(z0):
@@ -337,7 +336,10 @@ def make_pan_yoke():
             H - SV_FAR - CL_POCKET, H + SV_SHAFT_OFF + CL_POCKET),
         yslot(0, H - HOLE_A, "z", EAR_SLOT_LEN, M2_PILOT, Y_SERVO_ARM_OUT - 1, Y_SERVO_EAR + 1),
         yslot(0, H - HOLE_B, "z", EAR_SLOT_LEN, M2_PILOT, Y_SERVO_ARM_OUT - 1, Y_SERVO_EAR + 1),
-        ycyl(M3_PIVOT / 2.0, Y_PIVOT_ARM_IN - 1, Y_PIVOT_ARM_OUT + 1, 0, H),
+        # Keyhole bearing for the cradle's fixed axle, open at the top for drop-in assembly
+        ycyl((AXLE_D + AXLE_HOLE_CL) / 2.0, Y_PIVOT_ARM_IN - 1, Y_PIVOT_ARM_OUT + 1, 0, H),
+        box(-(AXLE_NECK_D + AXLE_SLOT_CL) / 2.0, (AXLE_NECK_D + AXLE_SLOT_CL) / 2.0,
+            Y_PIVOT_ARM_IN - 1, Y_PIVOT_ARM_OUT + 1, H, H + PIVOT_ARM_ABOVE + 1),
     ]
     return solid(shape.cut(cuts), "pan_yoke")
 
@@ -351,15 +353,21 @@ def make_tilt_cradle():
         box(-L, L, -W_OUT, -W_IN, H - CR_BELOW, H + CR_ABOVE),
         box(-L, L, W_IN, W_OUT, H - CR_BELOW, H + CR_ABOVE),
         box(-L, L, -W_OUT, W_OUT, H - CR_BELOW, H - CR_BELOW + CR_FLOOR_T))
+    y_cone = Y_PIVOT_ARM_IN + AXLE_SHOULDER_IN
+    y_journal = y_cone + AXLE_CONE_L
+    shape = union(
+        shape,
+        ycyl(AXLE_NECK_D / 2.0, W_OUT - 1, y_journal, 0, H),
+        Part.makeCone(AXLE_NECK_D / 2.0, AXLE_D / 2.0, AXLE_CONE_L, V(0, y_cone, H), V(0, 1, 0)),
+        ycyl(AXLE_D / 2.0, y_journal, Y_PIVOT_ARM_OUT, 0, H))
     cuts = [
         # Dual-arm horn recess in the outer face; the arm tips run out past the cradle ends
         dual_horn_recess_y(-W_OUT - 1, Y_HORN_FLOOR, 0, H),
         ycyl(CENTER_ACCESS_D / 2.0, -W_OUT - 1, -W_IN + 1, 0, H),
         yslot(-9.5, H, "x", 8.0, M2_PILOT - 0.2, -W_OUT - 1, -W_IN + 1),
         yslot(9.5, H, "x", 8.0, M2_PILOT - 0.2, -W_OUT - 1, -W_IN + 1),
-        # Pivot side: clearance hole plus captive M3 nut on the inner face
-        ycyl(M3_CLEAR / 2.0, W_IN - 1, W_OUT + 1, 0, H),
-        hex_nut_pocket_y(M3_NUT_AF, 0, H, W_IN - 1, W_IN + M3_NUT_H),
+        # Through the axle: screwdriver access to the horn centre screw
+        ycyl(AXLE_BORE_D / 2.0, W_IN - 1, Y_PIVOT_ARM_OUT + 1, 0, H),
         # Laser holder bolts through the floor
         zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, -LH_BOLT_X, 0),
         zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, LH_BOLT_X, 0),
@@ -381,10 +389,13 @@ def make_laser_holder():
 
 
 def make_pivot_spacer():
+    """C-clip that snaps onto the axle neck and stops the cradle sliding off the servo."""
     y0 = CR_OUTER_HALF_W + (PIVOT_SIDE_GAP - PIVOT_SPACER_W) / 2.0
-    shape = ycyl(PIVOT_SPACER_D / 2.0, y0, y0 + PIVOT_SPACER_W, 0, PIVOT_H)
-    return solid(shape.cut(ycyl(M3_CLEAR / 2.0, y0 - 1, y0 + PIVOT_SPACER_W + 1, 0, PIVOT_H)),
-                 "pivot_spacer")
+    y1 = y0 + PIVOT_SPACER_W
+    half = PIVOT_CLIP_MOUTH / 2.0
+    cuts = [ycyl((AXLE_NECK_D + PIVOT_CLIP_CL) / 2.0, y0 - 1, y1 + 1, 0, PIVOT_H),
+            box(-half, half, y0 - 1, y1 + 1, PIVOT_H - PIVOT_SPACER_D, PIVOT_H)]
+    return solid(ycyl(PIVOT_SPACER_D / 2.0, y0, y1, 0, PIVOT_H).cut(cuts), "pivot_spacer")
 
 
 def make_fit_test():
@@ -401,7 +412,7 @@ def make_fit_test():
     cuts.append(dual_horn_recess_z(t - RECESS_DEPTH, t + 1, 40, 0, along="y"))
     cuts.append(zcyl(CENTER_ACCESS_D / 2.0, -1, t + 1, 40, 0))
     cuts.append(zcyl((LASER_D + CL_BORE) / 2.0, -1, t + 1, 54, -5))
-    cuts.append(zcyl(M3_PIVOT / 2.0, -1, t + 1, 54, 6))
+    cuts.append(zcyl((AXLE_D + AXLE_HOLE_CL) / 2.0, -1, t + 1, 54, 6))
     return solid(shape.cut(cuts), "fit_test")
 
 
@@ -457,16 +468,12 @@ def make_vitamins():
     tilt_horn = make_horn_local()
     tilt_horn.rotate(V(0, 0, 0), V(0, 0, 1), 90)
     laser = xcyl(LASER_D / 2.0, LH_HALF_LEN - LASER_LEN, LH_HALF_LEN, 0, PIVOT_H)
-    pivot = union(
-        ycyl(1.5, Y_PIVOT_ARM_OUT - PIVOT_SCREW_LEN, Y_PIVOT_ARM_OUT, 0, PIVOT_H),
-        ycyl(2.75, Y_PIVOT_ARM_OUT, Y_PIVOT_ARM_OUT + 3.0, 0, PIVOT_H))
     return {
         "pan_servo": (_apply(make_servo_local(), m_pan), "fixed"),
         "pan_horn": (_apply(make_horn_local(), m_pan), "pan"),
         "tilt_servo": (_apply(make_servo_local(), m_tilt), "pan"),
         "tilt_horn": (_apply(tilt_horn, m_tilt), "tilt"),
         "laser": (laser, "tilt"),
-        "pivot_screw": (pivot, "tilt"),
     }
 
 
@@ -522,7 +529,6 @@ COLORS = {
     "laser_holder": (0.80, 0.25, 0.25), "pivot_spacer": (0.65, 0.35, 0.75), "pan_servo": (0.15, 0.25, 0.70),
     "tilt_servo": (0.15, 0.25, 0.70), "pan_horn": (0.95, 0.95, 0.95),
     "tilt_horn": (0.95, 0.95, 0.95), "laser": (0.75, 0.55, 0.20),
-    "pivot_screw": (0.6, 0.6, 0.6),
 }
 
 

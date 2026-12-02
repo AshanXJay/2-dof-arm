@@ -5,7 +5,7 @@ A direct-drive pan-tilt arm for 3D printing, modelled in FreeCAD. It holds a las
 ![Assembly](docs/assembly.png)
 
 - **Pan:** an SG90 in the riser rotates the yoke about the vertical axis.
-- **Tilt:** an SG90 in the yoke drives the cradle, with a fixed axle printed on the cradle running in the yoke on the other side.
+- **Tilt:** an SG90 in the yoke drives the cradle, with a fixed axle, printed as part of the cradle, supporting the other side.
 - **Laser position:** the beam passes through the point where both axes cross, so aiming has no mechanical offset.
 - **Height:** the tilt axis is 120 mm above the table.
 
@@ -32,9 +32,8 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 | `1_base_plate` | 140 x 140 x 11 | 145 g | Flat |
 | `2_riser` | 92 x 92 x 83 | 120 g | Flange down |
 | `3_pan_yoke` | 60 x 66 x 44 | 38 g | Plate down |
-| `4_tilt_cradle` | 28 x 44 x 21 | 10 g | Floor down, support under the axle |
+| `4_tilt_cradle` | 28 x 50 x 21 | 10 g | Floor down, support under the axle |
 | `5_laser_holder` | 17 x 20 x 20 | 8 g | Front face down |
-| `6_pivot_spacer` (snap-on clip) | 10 x 9 x 4 | under 1 g | Flat |
 
 **Suggested settings:** PLA, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 30% infill. Only the cradle's axle needs support. Elsewhere it should not be needed: the riser's internal cone and cable windows are 45 degrees, and the remaining overhangs are short bridges. Check the preview in your slicer.
 
@@ -58,10 +57,10 @@ Centre both servos at 90 degrees with the Arduino before fitting the horns.
 2. **Riser to base.** Align the riser's four flange holes over the four building-block pins on the base plate with the cable windows facing the side you want, and press it straight down until flush. Adjust `FLANGE_PIN_CL` in `cad/arm_2dof.py` if you want a tighter or looser fit.
 3. **Pan servo.** Pass the plug down through the riser pocket and out of the lower window, rest the ears on the deck, and screw them into the slots.
 4. **Yoke.** Screw a horn into the recess under the yoke, in the long slots. Press the horn onto the servo with the yoke facing the arrow on the base, then fit the centre screw through the hole in the yoke plate.
-5. **Tilt servo.** From between the arms, pass the plug and body out through the window in the yoke arm, and screw the ears in from the inside.
-6. **Cradle.** Remove the support from under the axle and check that it turns freely in the round hole of the pivot arm's keyhole. Screw a horn into the outer recess.
-7. **Fit the cradle.** Push it about 4 mm towards the pivot arm and lower it between the arms, so the thin axle neck drops down the slot. At the bottom, slide it towards the servo so the horn engages with the cradle level (servo still at 90 degrees). The thick end of the axle is now locked in the round hole. If you have a long, thin screwdriver (under 3 mm shaft), fit the horn centre screw through the hole in the axle. If not, the clip still stops the horn from coming off.
-8. **Clip.** Snap the clip onto the axle neck, between the cradle and the pivot arm. About 0.5 mm of side play is normal; change `PIVOT_SPACER_W` and reprint the clip if it is loose or will not fit.
+5. **Cradle.** Screw a horn into the outer recess. Ream the hole in the pivot arm with a 3 mm drill, remove the support from the axle, and check that the axle tip turns loosely in the hole.
+6. **Fit the cradle first.** Before the tilt servo, lower the cradle between the arms, about 4 mm towards the servo arm, then slide it towards the pivot arm so the axle goes into the hole.
+7. **Tilt servo last.** Push the servo, shaft first, through the window from outside, with the cradle level and the servo at 90 degrees, so the spline goes into the horn. The ears rest on the outer face of the arm; screw them into the slots from outside.
+8. **Horn centre screw (optional).** With the laser holder off, a short screwdriver can reach it from inside the cradle. The servo and the axle shoulder hold the cradle in place without it.
 9. **Laser.** Tilt the cradle to reach underneath, and bolt the holder on through the floor. Slide in the laser so it is flush at the front, then gently tighten the set screw.
 10. **Cables.** Route the tilt servo cable into the upper window and out of the lower one. Leave a loose loop of about 100 mm so it can follow the pan motion. Run the servos slowly the first time, in case anything catches.
 
@@ -76,8 +75,8 @@ Print `0_fit_test` first. It takes little filament and tests every critical fit.
 | Rectangular servo pocket | Slides in by hand, with no rocking | `CL_POCKET` (smaller if loose, larger if tight) |
 | Ear slots | Ear holes line up over the slots | `SV_HOLE_SPACING` |
 | Dual-arm horn recess (also in `0_horn_fit_test`) | Horn drops in with little play all round | `CL_HORN_W`, `HORN_TIP_LEN`, `HORN_ROOT_W` |
-| Smaller round hole, 6.2 mm | Laser barrel slides in snugly | `LASER_D`, `CL_BORE` |
-| Larger round hole, 8.3 mm | Cradle axle turns without wobble (once the cradle is printed) | `AXLE_HOLE_CL` |
+| Larger round hole, 6.2 mm | Laser barrel slides in snugly | `LASER_D`, `CL_BORE` |
+| Smaller round hole, 3.1 mm | Axle tip turns loosely | `AXLE_TIP_D` |
 
 ## Changing the design
 
@@ -95,7 +94,7 @@ You can also open `cad/arm_2dof.py` in FreeCAD with Macro > Macros, and press Ex
 
 The parts in the FCStd file are finished solids, not an editable feature history. To change a dimension, edit the script rather than the Spreadsheet sheet, which only lists the values. `build_all.py` saves the FCStd without part colours.
 
-**Different laser:** only `5_laser_holder` needs reprinting. For another barrel size, change `LASER_D`. The holder is open at the back, so a KY-008 should fit if its head is a 6 mm barrel, with the board behind the holder. The inner cradle width is 24 mm.
+**Different laser:** only `5_laser_holder` needs reprinting. For another barrel size, change `LASER_D`. The holder is open at the back, so a KY-008 should fit if its head is a 6 mm barrel, with the board behind the holder. The inner cradle width is 31.5 mm.
 
 ## Design limits
 
@@ -121,10 +120,10 @@ Features that absorb this variation:
 - Ear screws go into slots, not fixed holes.
 - Horn screws go into long slots, so they suit any hole position along the arm.
 - The yoke and cradle horn recesses follow the SG90 dual-arm horn outline (the same shape as in the fit test). The cradle is shorter than the horn, so the arm tips run out past its ends.
-- The axle can slide in the yoke, and the clip width (`PIVOT_SPACER_W`) takes up differences in servo and horn height.
+- The axle tip can slide in the yoke. `AXLE_SHOULDER_GAP` takes up differences in servo and horn height; only the cradle needs reprinting.
 
 Pan stack height depends on the unverified horn and ear values, which is why the collar gap is on the generous side.
 
 ## Design check results
 
-`cad/verify.py` reports 50 passed checks: collisions at 35 pan and tilt positions, watertight meshes, bed fit, beam path, assembly clearances, cradle axle fit and base-to-riser plug pin fit. These checks use the model's dimensions, so they do not replace test-fitting real parts. Nothing has been printed yet.
+`cad/verify.py` reports 45 passed checks: collisions at 35 pan and tilt positions, watertight meshes, bed fit, beam path, assembly clearances, cradle assembly path and base-to-riser plug pin fit. These checks use the model's dimensions, so they do not replace test-fitting real parts. Nothing has been printed yet.

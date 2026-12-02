@@ -117,31 +117,31 @@ floor_gap = (arm.PIVOT_H - (arm.LASER_D + arm.CL_BORE) / 2.0) - (
 check(floor_gap >= 0.5, "holder bolt holes stop %.2f mm short of the laser bore" % floor_gap)
 
 print("--- Assembly order")
-travel = (arm.SV_SHAFT_TOP - arm.HORN_HUB_BOTTOM) + 0.3
-check(arm.PIVOT_SIDE_GAP >= travel,
-      "cradle can slide %.1f mm to clear the spline (needs %.1f)" % (arm.PIVOT_SIDE_GAP, travel))
 
 
-def overlap(name_a, dy, dz, name_b):
-    moved = items[name_a][0].copy()
-    moved.translate(V(0, dy, dz))
-    return moved.common(items[name_b][0]).Volume
+def overlap(names, dy, dz, others):
+    worst_vol = 0.0
+    for a in names:
+        moved = items[a][0].copy()
+        moved.translate(V(0, dy, dz))
+        worst_vol = max([worst_vol] + [moved.common(items[b][0]).Volume for b in others])
+    return worst_vol
 
 
-SHIFT = travel + 0.5  # hub clear of the spline, cradle not yet touching the pivot arm
-pairs = list(itertools.product(("tilt_cradle", "tilt_horn"), ("pan_yoke", "tilt_servo")))
-drop = max(overlap(a, SHIFT, dz, b) for dz in range(0, 41, 2) for a, b in pairs)
-check(drop < 0.01, "cradle with axle and horn drops in from above, shifted %.1f mm (overlap %.3f mm3)" % (SHIFT, drop))
-slide = max(overlap("tilt_cradle", SHIFT * i / 8.0, 0, "pan_yoke") for i in range(9))
-check(slide < 0.01, "cradle slides home without touching the yoke (overlap %.3f mm3)" % slide)
-check(overlap("tilt_cradle", 0, 1.0, "pan_yoke") > 0.5, "journal cannot lift out of the yoke at the home position")
-check(overlap("pivot_spacer", 1.0, 0, "pan_yoke") > 0.5, "clip stops the cradle sliding off the servo")
-free = arm.PIVOT_SIDE_GAP - arm.PIVOT_SPACER_W
-check(free < 1.0, "cradle has %.1f mm side play with the clip fitted" % free)
-check(arm.PIVOT_CLIP_MOUTH < arm.AXLE_NECK_D, "clip mouth (%.1f) is narrower than the axle neck (%.1f)" % (
-    arm.PIVOT_CLIP_MOUTH, arm.AXLE_NECK_D))
-bearing = arm.ARM_T - arm.AXLE_SHOULDER_IN - arm.AXLE_CONE_L
-check(bearing >= 3.0, "axle journal bears on %.1f mm of the yoke arm" % bearing)
+ENTRY = -(arm.AXLE_ENGAGE + 0.2)  # cradle shifted towards the servo arm, axle tip clear of the pivot arm
+cradle = ["tilt_cradle", "tilt_horn"]
+vol = max(overlap(cradle, ENTRY, dz, ["pan_yoke"]) for dz in range(0, 61))
+check(vol < 0.01, "one-piece cradle with horn and axle drops in before the servo (overlap %.3f mm3)" % vol)
+vol = max(overlap(cradle, ENTRY * i / 20.0, 0, ["pan_yoke"]) for i in range(21))
+check(vol < 0.01, "axle slides into the closed yoke hole (overlap %.3f mm3)" % vol)
+vol = max(overlap(["tilt_servo"], -float(dy), 0, ["pan_yoke", "tilt_cradle"]) for dy in range(0, 31))
+check(vol < 0.01, "tilt servo then goes in from outside (overlap %.3f mm3)" % vol)
+check(overlap(["tilt_servo"], 0.5, 0, ["pan_yoke"]) > 1.0, "servo ears rest on the outer face of the arm")
+check(overlap(["tilt_cradle"], 1.0, 0, ["pan_yoke"]) > 1.0, "axle shoulder is stopped by the yoke arm")
+hub_gap = arm.HORN_HUB_BOTTOM - arm.SV_DOME_TOP
+check(arm.AXLE_ENGAGE - hub_gap >= 2.5, "axle stays at least %.1f mm in the hole once the servo is fitted" % (arm.AXLE_ENGAGE - hub_gap))
+check(0.35 <= arm.M3_PIVOT - arm.AXLE_TIP_D <= 0.7,
+      "axle tip %.1f mm is loose in the %.1f mm yoke hole" % (arm.AXLE_TIP_D, arm.M3_PIVOT))
 
 print("--- Base-to-riser plug fit")
 pin_radial_gap = (arm.M3_CLEAR - arm.FLANGE_PIN_D) / 2.0

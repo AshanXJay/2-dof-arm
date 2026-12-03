@@ -29,12 +29,14 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 |---|---|---|---|
 | `0_fit_test_print_first` | 76 x 38 x 5 | 15 g | Flat |
 | `0_horn_fit_test` (optional, horn only) | 38 x 13 x 3 | 1.4 g | Flat |
-| `1_base_plate` | 140 x 140 x 11 | 145 g | Flat |
+| `0_camera_fit_test` (optional, webcam clip only) | 38 x 46 x 20 | about 25 g | On its side |
+| `1_base_plate` | 175 x 140 x 11 | 145 g | Flat |
 | `2_riser` | 92 x 92 x 83 | 120 g | Flange down |
 | `3_pan_yoke` | 60 x 66 x 44 | 38 g | Plate down |
 | `4_tilt_cradle` | 28 x 34 x 21 | 9 g | Floor down |
 | `5_laser_holder` | 17 x 20 x 20 | 8 g | Front face down |
 | `6_pivot_spacer` | 8 x 8 x 4 | under 1 g | Flat |
+| `7_camera_stage` (for the webcam) | 38 x 46 x 40 | about 75 g | On its side |
 
 **Suggested settings:** PLA, 0.4 mm nozzle, 0.2 mm layers, 4 walls, 30% infill. Support should not be needed: the riser's internal cone and cable windows are 45 degrees, and the remaining overhangs are short bridges. Check the preview in your slicer.
 
@@ -49,6 +51,7 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 | M3 x 6 screw | 3 | Laser holder (2) and laser set screw (1) |
 | M4 screws or clamps | 2-4 | Fix the base to the table |
 | 5 V, 650 nm laser with 6 mm barrel | 1 | Laser |
+| Logitech C270 webcam | 1 | Camera, clipped onto the stage |
 
 ## Assembly
 
@@ -66,6 +69,9 @@ Centre both servos at 90 degrees with the Arduino before fitting the horns.
 8. **Pivot.** Put the spacer in the gap, add washers until the side play is gone without binding, then fit the M3 x 16 screw.
 9. **Laser.** Tilt the cradle to reach underneath, and bolt the holder on through the floor. Slide in the laser so it is flush at the front, then gently tighten the set screw.
 10. **Cables.** Route the tilt servo cable into the upper window and out of the lower one. Leave a loose loop of about 100 mm so it can follow the pan motion. Run the servos slowly the first time, in case anything catches.
+
+11. **Camera stage.** Slide the stage onto the dovetail rail at the front of the base, from the front edge, and push it firmly home until it wedges tight against the rail end.
+12. **Webcam.** Hang the C270 clip over the stage like the top of a monitor: bar in the U slot, long leg down the back, camera facing the arrow. Press the bar down until the snap lips click over its edges. To remove it, spread the two slot walls with your thumbs and lift.
 
 **Safety:** treat the laser as eye-unsafe. Keep the beam below eye level, and test with the laser unpowered first.
 
@@ -105,6 +111,9 @@ The parts in the FCStd file are finished solids, not an editable feature history
 - **Downward aim:** the beam is blocked by the yoke plate at 39 degrees down, so the nearest reachable point on the table is about 15 cm from the pan axis. Targets at 30-50 cm need only 14-22 degrees.
 - **Pan support:** the pan servo's own shaft carries the upper assembly. The riser's collar sits 0.8 mm below the turntable and only limits wobble. If it rubs, sand it down or increase `COLLAR_GAP`.
 
+- **Webcam:** the camera hangs in front of the stage, below the beam. It blocks the beam only beyond about 30 degrees down, so the nearest reachable point on the table straight ahead becomes about 20 cm. Targets at 30-50 cm are unaffected; limit the tilt to about 25 degrees down in software so the laser never reaches the camera.
+- **Webcam clip sizes:** the clip width, leg gap and leg lengths are measured. The bar and leg thickness and the head size around the clip are estimates (marked `est.` in `cad/arm_2dof.py`); print `0_camera_fit_test` first and adjust `CAM_BAR_T`, `LIP_IN` or `STAGE_D` if the snap is too tight or too loose.
+
 ## Where the dimensions came from
 
 No parts were measured for this design. Published SG90 sizes disagree slightly between sellers, so the design allows for variation rather than relying on exact numbers.
@@ -129,4 +138,4 @@ Pan stack height depends on the unverified horn and ear values, which is why the
 
 ## Design check results
 
-`cad/verify.py` reports 41 passed checks: collisions at 35 pan and tilt positions, watertight meshes, bed fit, beam path, assembly clearances and base-to-riser plug pin fit. These checks use the model's dimensions, so they do not replace test-fitting real parts. Nothing has been printed yet.
+`cad/verify.py` checks collisions at 35 pan and tilt positions, watertight meshes, bed fit (220 mm bed), beam path, assembly clearances, base-to-riser plug pin fit and webcam stage fit. These checks use the model's dimensions, so they do not replace test-fitting real parts. Nothing has been printed yet.

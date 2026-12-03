@@ -16,7 +16,7 @@ import arm_2dof as arm
 from FreeCAD import Vector as V
 
 ROOT = os.path.dirname(HERE)
-BED_MM = 150.0
+BED_MM = 220.0
 OVERLAP_LIMIT = 0.5  # mm3
 EXPECTED = {frozenset(p) for p in (("pan_servo", "pan_horn"), ("tilt_servo", "tilt_horn"))}
 failures = []
@@ -63,7 +63,7 @@ for down in range(0, 90):
     beam = arm.xcyl(0.5, arm.LH_HALF_LEN + 0.1, 800.0, 0, arm.PIVOT_H)
     beam = arm.posed(beam, "tilt", 0, -down)
     blocked = False
-    for name in ("pan_yoke", "riser", "pan_servo", "tilt_servo", "pan_horn"):
+    for name in ("pan_yoke", "riser", "pan_servo", "tilt_servo", "pan_horn", "webcam", "camera_stage"):
         shape, group = items[name]
         if beam.common(arm.posed(shape, group, 0, 0)).Volume > 0.01:
             blocked = name
@@ -82,6 +82,22 @@ need = math.degrees(math.atan2(arm.PIVOT_H, 300.0))
 far = math.degrees(math.atan2(arm.PIVOT_H, 500.0))
 print("   table targets 300-500 mm away need %.1f-%.1f deg down" % (far, need))
 check(down > need and reach < 300.0, "beam reaches table targets at 30-50 cm")
+
+print("--- Camera stage")
+gap = (arm.CAM_CLIP_GAP - arm.STAGE_D) / 2.0
+check(0.5 <= gap <= 1.5, "clip legs clear the stage by %.2f mm each side" % gap)
+check(arm.STAGE_SLOT_W > arm.CAM_CLIP_W, "clip bar (%.1f) fits the U slot (%.1f)" % (arm.CAM_CLIP_W, arm.STAGE_SLOT_W))
+capture = arm.CAM_CLIP_W / 2.0 - (arm.STAGE_SLOT_W / 2.0 - arm.LIP_IN)
+check(0.3 <= capture <= 1.0, "snap lips reach %.2f mm over each edge of the clip bar" % capture)
+leg_gap = arm.Z_BAR_TOP - arm.CAM_BACK_LEG - arm.BASE_T
+check(leg_gap >= 2.0, "back leg of the clip stops %.1f mm above the base plate" % leg_gap)
+cam_bb = items["webcam"][0].BoundBox
+for down in (22, 25):
+    beam_z = arm.PIVOT_H - cam_bb.XMax * math.tan(math.radians(down))
+    check(beam_z - cam_bb.ZMax >= 3.0,
+          "beam at %d deg down passes %.1f mm over the camera head" % (down, beam_z - cam_bb.ZMax))
+print("   lens about %.0f mm above the table, %.0f mm in front of the pan axis" % (
+    arm.Z_BAR_TOP - arm.CAM_LENS_BELOW, cam_bb.XMax))
 
 print("--- Solids and meshes")
 for path in sorted(glob.glob(os.path.join(ROOT, "stl", "*.stl"))):

@@ -43,6 +43,41 @@ HORN_ROOT_W = 5.5     # arm width at the hub centre, tapering to the tip
 LASER_D = 6.0
 LASER_LEN = 12.0
 
+# Webcam: Logitech C270 (M/N V-U0018, P/N 860-000441), hung on a printed stage by its own clip.
+# Clip, from the owner's sketch: a top bar with a long back leg and a short front leg, the head
+# hinged in front of the front leg. Values marked (est.) are not measured yet.
+CAM_CLIP_W = 35.0         # clip width (measured)
+CAM_CLIP_GAP = 40.0       # inside gap between the two legs (measured)
+CAM_BACK_LEG = 35.0       # back leg length below the top of the bar (measured)
+CAM_FRONT_LEG = 10.0      # front leg length below the top of the bar (measured)
+CAM_BAR_T = 4.0           # top bar thickness (est.)
+CAM_LEG_T = 3.0           # leg thickness (est.)
+CAM_HEAD_W = 73.0         # head width, Logitech's published size
+CAM_HEAD_D = 22.0         # head depth, front leg to lens face (est., from the sketch)
+CAM_HEAD_ABOVE = 6.0      # head top above the top of the bar (est., from the sketch)
+CAM_HEAD_BELOW = 15.0     # head bottom below the top of the bar (est., from the sketch)
+CAM_LENS_Y = -18.0        # lens centre from the head centre; on the left seen from the front
+CAM_LENS_BELOW = 4.0      # lens centre below the top of the bar (est.)
+
+# Camera stage: separate part that slides onto a tapered dovetail rail on the base
+BASE_FRONT_EXT = 35.0     # base plate lengthened at the front for the stage
+STAGE_X0 = 54.0           # back face of the stage, clear of the riser flange
+STAGE_D = 38.0            # front to back; the clip legs straddle it
+STAGE_W = 46.0            # side to side
+STAGE_H = 40.0            # above the base plate top
+STAGE_SLOT_W = 36.0       # U slot for the clip bar
+LIP_IN = 1.0              # snap lips: how far they reach over each edge of the clip bar
+LIP_T = 1.2               # snap lip height, with a lead-in slope on top
+LIP_CL = 0.2              # gap between the clip bar top and the underside of the lips
+FLEX_SLIT_W = 1.5         # slits that let the slot walls spring apart
+FLEX_SLIT_D = 12.0        # slit depth below the slot floor
+DT_H = 3.0                # dovetail rail height
+DT_W = 14.0               # rail top width at its back end
+DT_TAPER = 0.6            # rail gets this much narrower towards the front, so it wedges tight
+DT_ANGLE = 30.0           # flank angle from vertical
+DT_CL = 0.1               # per side, groove over rail
+DT_STOP = 3.0             # solid end of the groove at the back of the stage; the stage pushes home onto it
+
 # Printing clearances
 CL_POCKET = 0.25      # per side, servo pockets
 CL_BORE = 0.2         # on diameter, laser bore
@@ -134,6 +169,12 @@ Y_SERVO_EAR = Y_HORN_FLOOR - HORN_TOP             # tilt servo ear underside
 Y_SERVO_ARM_OUT = Y_SERVO_EAR - ARM_T
 Y_PIVOT_ARM_IN = CR_OUTER_HALF_W + PIVOT_SIDE_GAP
 Y_PIVOT_ARM_OUT = Y_PIVOT_ARM_IN + ARM_T
+
+BASE_X1 = BASE_SIZE / 2.0 + BASE_FRONT_EXT        # front edge of the base plate
+STAGE_X1 = STAGE_X0 + STAGE_D
+Z_STAGE_TOP = BASE_T + STAGE_H
+Z_SLOT_FLOOR = Z_STAGE_TOP - (CAM_BAR_T + LIP_CL + LIP_T)
+Z_BAR_TOP = Z_SLOT_FLOOR + CAM_BAR_T              # top of the clip bar when seated
 
 
 # ------------------------------- HELPERS -------------------------------
@@ -262,17 +303,19 @@ def horn_pilot_slots_z(z0, z1):
 # -------------------------------- PARTS --------------------------------
 def make_base_plate():
     half = BASE_SIZE / 2.0
-    shape = box(-half, half, -half, half, 0, BASE_T)
+    front = BASE_X1
+    shape = box(-half, front, -half, half, 0, BASE_T)
     corner = half - BASE_CORNER_INSET
     cuts = []
-    for sx in (-1, 1):
+    for cx in (-corner, front - BASE_CORNER_INSET):
         for sy in (-1, 1):
-            cuts.append(zcyl(BASE_CORNER_D / 2.0, -1, BASE_T + 1, sx * corner, sy * corner))
-    # Engraved arrow on the top face pointing at the laser's home direction
-    pts = [V(half - 6, 0, BASE_T - 0.6), V(half - 16, 5, BASE_T - 0.6),
-           V(half - 16, -5, BASE_T - 0.6), V(half - 6, 0, BASE_T - 0.6)]
+            cuts.append(zcyl(BASE_CORNER_D / 2.0, -1, BASE_T + 1, cx, sy * corner))
+    # Engraved arrow on the top face pointing at the laser's home direction, ahead of the stage
+    pts = [V(front - 2, 0, BASE_T - 0.6), V(front - 12, 5, BASE_T - 0.6),
+           V(front - 12, -5, BASE_T - 0.6), V(front - 2, 0, BASE_T - 0.6)]
     cuts.append(Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, 2)))
     base = shape.cut(cuts)
+    base = union(base, dovetail(0.0, 0.0))
     # Four building-block plug pins matching the riser's four M3_CLEAR flange holes
     pins = []
     pin_r = FLANGE_PIN_D / 2.0
@@ -387,6 +430,64 @@ def make_pivot_spacer():
                  "pivot_spacer")
 
 
+def dovetail(cl, extra_h):
+    """Tapered dovetail along X under the camera stage: widest at the back, narrower at the front,
+    so the stage slides on freely from the front and wedges tight when pushed home.
+    cl = 0 gives the rail on the base; cl > 0 gives the groove cut into the stage."""
+    import math
+    x0, x1 = STAGE_X0 + DT_STOP, STAGE_X1 + (1.0 if cl else 0.0)
+    flank = DT_H * math.tan(math.radians(DT_ANGLE))
+
+    def section(x):
+        w = DT_W - DT_TAPER * (x - x0) / STAGE_D
+        top, root = w / 2.0 + cl, w / 2.0 - flank + cl
+        z0, z1 = BASE_T - (1.0 if cl else 0.01), BASE_T + DT_H + extra_h
+        pts = [V(x, -root, z0), V(x, root, z0), V(x, root, BASE_T),
+               V(x, top, z1), V(x, -top, z1), V(x, -root, BASE_T), V(x, -root, z0)]
+        return Part.makePolygon(pts)
+
+    return Part.makeLoft([section(x0), section(x1)], True, True)
+
+
+def stage_body(z_bot):
+    """Stage block from z_bot up to Z_STAGE_TOP, with the U slot, snap lips and flex slits."""
+    half_w, half_s = STAGE_W / 2.0, STAGE_SLOT_W / 2.0
+    shape = box(STAGE_X0, STAGE_X1, -half_w, half_w, z_bot, Z_STAGE_TOP)
+    cuts = [box(STAGE_X0 - 1, STAGE_X1 + 1, -half_s, half_s, Z_SLOT_FLOOR, Z_STAGE_TOP + 1)]
+    for sy in (-1, 1):
+        y0, y1 = sorted((sy * half_s, sy * (half_s + FLEX_SLIT_W)))
+        cuts.append(box(STAGE_X0 - 1, STAGE_X1 + 1, y0, y1,
+                        Z_SLOT_FLOOR - FLEX_SLIT_D, Z_STAGE_TOP + 1))
+    shape = shape.cut(cuts)
+    lips = []
+    z_lip = Z_BAR_TOP + LIP_CL
+    for sy in (-1, 1):
+        wall = sy * (half_s + FLEX_SLIT_W)
+        tip = sy * (half_s - LIP_IN)
+        pts = [V(STAGE_X0, wall, z_lip), V(STAGE_X0, tip, z_lip),
+               V(STAGE_X0, wall, Z_STAGE_TOP), V(STAGE_X0, wall, z_lip)]
+        lips.append(Part.Face(Part.makePolygon(pts)).extrude(V(STAGE_D, 0, 0)))
+    return union(shape, *lips)
+
+
+def make_camera_stage():
+    """Block the C270 clip hangs on, like the top of a monitor. Three things hold the camera:
+    the U slot stops it sliding sideways or twisting, the 38 mm block between the clip legs
+    stops it rocking front to back, and the snap lips over the bar edges stop it lifting off.
+    Spread the slot walls with your thumbs to take the camera off."""
+    shape = stage_body(BASE_T)
+    return solid(shape.cut(dovetail(DT_CL, 0.2)), "camera_stage")
+
+
+def make_camera_fit_test():
+    """Top 20 mm of the stage, hollow underneath: checks the clip snap and leg fit cheaply."""
+    z_bot = Z_STAGE_TOP - 20.0
+    shape = stage_body(z_bot)
+    pocket = box(STAGE_X0 + 4, STAGE_X1 - 4, -STAGE_SLOT_W / 2.0 + 2, STAGE_SLOT_W / 2.0 - 2,
+                 z_bot - 1, Z_SLOT_FLOOR - 3)
+    return solid(shape.cut(pocket), "camera_fit_test")
+
+
 def make_fit_test():
     """Small plate with every critical fit, to test on the real parts before the full print."""
     t = 5.0
@@ -434,6 +535,22 @@ def make_horn_local():
         zcyl(HORN_HUB_D / 2.0, HORN_HUB_BOTTOM, HORN_TOP))
 
 
+def make_webcam():
+    """C270 envelope hung on the stage: clip bar in the slot, legs either side, head in front."""
+    back_in = STAGE_X0 - (CAM_CLIP_GAP - STAGE_D) / 2.0     # inner face of the back leg
+    front_in = back_in + CAM_CLIP_GAP                       # inner face of the front leg
+    xb0, xb1 = back_in - CAM_LEG_T, front_in + CAM_LEG_T
+    hw = CAM_CLIP_W / 2.0
+    bar = box(xb0, xb1, -hw, hw, Z_SLOT_FLOOR, Z_BAR_TOP)
+    back_leg = box(xb0, back_in, -hw, hw, Z_BAR_TOP - CAM_BACK_LEG, Z_BAR_TOP)
+    front_leg = box(front_in, xb1, -hw, hw, Z_BAR_TOP - CAM_FRONT_LEG, Z_BAR_TOP)
+    head = box(xb1, xb1 + CAM_HEAD_D, -CAM_HEAD_W / 2.0, CAM_HEAD_W / 2.0,
+               Z_BAR_TOP - CAM_HEAD_BELOW, Z_BAR_TOP + CAM_HEAD_ABOVE)
+    lens = xcyl(5.0, xb1 + CAM_HEAD_D - 0.01, xb1 + CAM_HEAD_D + 1.5, CAM_LENS_Y,
+                Z_BAR_TOP - CAM_LENS_BELOW)
+    return union(bar, back_leg, front_leg, head, lens)
+
+
 def _tilt_servo_matrix():
     # Local X to world -Z, local Y to world -X, local Z to world +Y
     return App.Matrix(0, -1, 0, 0,
@@ -467,6 +584,7 @@ def make_vitamins():
         "tilt_horn": (_apply(tilt_horn, m_tilt), "tilt"),
         "laser": (laser, "tilt"),
         "pivot_screw": (pivot, "tilt"),
+        "webcam": (make_webcam(), "fixed"),
     }
 
 
@@ -479,6 +597,7 @@ def make_printed_parts():
         "tilt_cradle": (make_tilt_cradle(), "tilt"),
         "laser_holder": (make_laser_holder(), "tilt"),
         "pivot_spacer": (make_pivot_spacer(), "tilt"),
+        "camera_stage": (make_camera_stage(), "fixed"),
     }
 
 
@@ -507,6 +626,9 @@ def print_orientation(name, shape):
     if name == "laser_holder":
         # Front face on the bed, so the laser bore prints vertical and truly round
         out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(0, 1, 0), 90)).multiply(out.Placement)
+    elif name in ("camera_stage", "camera_fit_test"):
+        # On its side, so the slot walls flex along the layers instead of across them
+        out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), 90)).multiply(out.Placement)
     elif name == "pivot_spacer":
         # Flat on the bed, so the hole prints round
         out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), 90)).multiply(out.Placement)
@@ -522,7 +644,8 @@ COLORS = {
     "laser_holder": (0.80, 0.25, 0.25), "pivot_spacer": (0.65, 0.35, 0.75), "pan_servo": (0.15, 0.25, 0.70),
     "tilt_servo": (0.15, 0.25, 0.70), "pan_horn": (0.95, 0.95, 0.95),
     "tilt_horn": (0.95, 0.95, 0.95), "laser": (0.75, 0.55, 0.20),
-    "pivot_screw": (0.6, 0.6, 0.6),
+    "pivot_screw": (0.6, 0.6, 0.6), "camera_stage": (0.95, 0.80, 0.20),
+    "webcam": (0.12, 0.12, 0.13),
 }
 
 

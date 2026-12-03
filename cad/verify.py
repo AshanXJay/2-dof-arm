@@ -139,13 +139,31 @@ floor_gap = (arm.PIVOT_H - (arm.LASER_D + arm.CL_BORE) / 2.0) - (
 check(floor_gap >= 0.5, "holder bolt holes stop %.2f mm short of the laser bore" % floor_gap)
 
 print("--- Assembly order")
-travel = (arm.SV_SHAFT_TOP - arm.HORN_HUB_BOTTOM) + 0.3
-check(arm.PIVOT_SIDE_GAP >= travel,
-      "cradle can slide %.1f mm to clear the spline (needs %.1f)" % (arm.PIVOT_SIDE_GAP, travel))
-tip = arm.Y_PIVOT_ARM_OUT - arm.PIVOT_SCREW_LEN
-check(tip > arm.LH_HALF_W, "pivot screw tip at y = %.1f clears the laser holder (%.1f)" % (tip, arm.LH_HALF_W))
-nut_engaged = (arm.CR_INNER_HALF_W + arm.M3_NUT_H) - tip
-check(nut_engaged >= 2.0, "pivot screw engages the nut by %.1f mm" % min(nut_engaged, arm.M3_NUT_H))
+
+
+def overlap(names, dy, dz, others):
+    worst_vol = 0.0
+    for a in names:
+        moved = items[a][0].copy()
+        moved.translate(V(0, dy, dz))
+        worst_vol = max([worst_vol] + [moved.common(items[b][0]).Volume for b in others])
+    return worst_vol
+
+
+ENTRY = -(arm.AXLE_ENGAGE + 0.2)  # cradle shifted towards the servo arm, axle tip clear of the pivot arm
+cradle = ["tilt_cradle", "tilt_horn"]
+vol = max(overlap(cradle, ENTRY, dz, ["pan_yoke"]) for dz in range(0, 61))
+check(vol < 0.01, "one-piece cradle with horn and axle drops in before the servo (overlap %.3f mm3)" % vol)
+vol = max(overlap(cradle, ENTRY * i / 20.0, 0, ["pan_yoke"]) for i in range(21))
+check(vol < 0.01, "axle slides into the closed yoke hole (overlap %.3f mm3)" % vol)
+vol = max(overlap(["tilt_servo"], -float(dy), 0, ["pan_yoke", "tilt_cradle"]) for dy in range(0, 31))
+check(vol < 0.01, "tilt servo then goes in from outside (overlap %.3f mm3)" % vol)
+check(overlap(["tilt_servo"], 0.5, 0, ["pan_yoke"]) > 1.0, "servo ears rest on the outer face of the arm")
+check(overlap(["tilt_cradle"], 1.0, 0, ["pan_yoke"]) > 1.0, "axle shoulder is stopped by the yoke arm")
+hub_gap = arm.HORN_HUB_BOTTOM - arm.SV_DOME_TOP
+check(arm.AXLE_ENGAGE - hub_gap >= 2.5, "axle stays at least %.1f mm in the hole once the servo is fitted" % (arm.AXLE_ENGAGE - hub_gap))
+check(0.35 <= arm.M3_PIVOT - arm.AXLE_TIP_D <= 0.7,
+      "axle tip %.1f mm is loose in the %.1f mm yoke hole" % (arm.AXLE_TIP_D, arm.M3_PIVOT))
 
 print("--- Base-to-riser plug fit")
 pin_radial_gap = (arm.M3_CLEAR - arm.FLANGE_PIN_D) / 2.0

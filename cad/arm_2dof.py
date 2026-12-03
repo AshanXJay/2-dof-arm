@@ -97,9 +97,7 @@ M2_PILOT = 1.7        # self-tapping M2 into a slot
 EAR_SLOT_LEN = 3.4    # slot length, absorbs hole spacing differences between brands
 M3_TAP = 2.7          # M3 cut directly into plastic
 M3_CLEAR = 3.3
-M3_PIVOT = 3.1        # tilt pivot running hole, ream with a 3 mm drill
-M3_NUT_AF = 5.7       # nut width across flats, with clearance
-M3_NUT_H = 2.6
+M3_PIVOT = 3.1        # tilt axle running hole in the yoke, ream with a 3 mm drill
 CENTER_ACCESS_D = 5.5  # access to the horn centre screw
 
 # Base and riser
@@ -139,10 +137,14 @@ CR_PLATE_T = 5.0
 CR_BELOW = 12.0
 CR_ABOVE = 9.0
 CR_FLOOR_T = 3.0
-PIVOT_SIDE_GAP = 4.5  # room to slide the cradle horn onto the spline; filled by the spacer
-PIVOT_SPACER_W = 4.0  # printed spacer; shim the remainder with M3 washers
-PIVOT_SPACER_D = 8.0
-PIVOT_SCREW_LEN = 16.0
+PIVOT_SIDE_GAP = 4.5  # cradle to pivot arm; filled by the axle neck
+
+# Tilt axle, part of the cradle body. Only the tip turns, loose in the yoke hole.
+AXLE_NECK_D = 6.0
+AXLE_TIP_D = 2.6      # runs loose in the yoke's M3_PIVOT hole
+AXLE_SHOULDER_GAP = 0.3  # shoulder to yoke arm; lower it if the cradle is loose sideways
+AXLE_TIP_CHAMFER = 0.5
+AXLE_ENGAGE = 3.6     # tip length inside the yoke arm; short enough to drop in with the horn fitted
 
 # Laser holder
 LH_HALF_LEN = 10.0
@@ -172,9 +174,12 @@ FLANGE_PIN_D = M3_CLEAR - FLANGE_PIN_CL           # plug pin OD matching riser's
 FLANGE_PIN_H = FLANGE_T                           # flush with top of riser flange
 
 CR_OUTER_HALF_W = CR_INNER_HALF_W + CR_PLATE_T
-Y_HORN_FLOOR = -(CR_OUTER_HALF_W - RECESS_DEPTH)
-Y_SERVO_EAR = Y_HORN_FLOOR - HORN_TOP             # tilt servo ear underside
-Y_SERVO_ARM_OUT = Y_SERVO_EAR - ARM_T
+Y_SERVO_ARM_IN = -31.3                            # printed yoke: do not change
+Y_SERVO_ARM_OUT = Y_SERVO_ARM_IN - ARM_T
+# The tilt servo is fitted last, from outside: its ears rest on the arm's outer face
+Y_SERVO_EAR = Y_SERVO_ARM_OUT - SV_EAR_T          # tilt servo ear underside
+Y_HORN_FLOOR = Y_SERVO_EAR + HORN_TOP
+Y_CR_HORN_OUT = Y_HORN_FLOOR - RECESS_DEPTH       # outer face of the cradle's horn wall
 Y_PIVOT_ARM_IN = CR_OUTER_HALF_W + PIVOT_SIDE_GAP
 Y_PIVOT_ARM_OUT = Y_PIVOT_ARM_IN + ARM_T
 
@@ -248,15 +253,6 @@ def hex_nut_pocket_z(af, x, y, z0, z1):
     pts = [V(x + r * math.cos(math.radians(60 * i)),
              y + r * math.sin(math.radians(60 * i)), z0) for i in range(7)]
     return Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, z1 - z0))
-
-
-def hex_nut_pocket_y(af, x, z, y0, y1):
-    """Hex prism on a Y axis, with points up and down so the roof prints without support."""
-    import math
-    r = af / 2.0 / math.cos(math.radians(30))
-    pts = [V(x + r * math.sin(math.radians(60 * i)), y0,
-             z + r * math.cos(math.radians(60 * i))) for i in range(7)]
-    return Part.Face(Part.makePolygon(pts)).extrude(V(0, y1 - y0, 0))
 
 
 def port_cutter(z0):
@@ -376,8 +372,8 @@ def make_pan_yoke():
                   box(REAR_X0, PLATE_FRONT_X, Y_SERVO_ARM_OUT, Y_PIVOT_ARM_OUT,
                       Z_PLATE_BOT, Z_PLATE_TOP))
     servo_arm = union(
-        box(-ARM_HALF_W, ARM_HALF_W, Y_SERVO_ARM_OUT, Y_SERVO_EAR, Z_PLATE_TOP, H + SERVO_ARM_ABOVE),
-        box(REAR_X0, -ARM_HALF_W + 0.01, Y_SERVO_ARM_OUT, Y_SERVO_EAR, Z_PLATE_TOP, H + REAR_TOP))
+        box(-ARM_HALF_W, ARM_HALF_W, Y_SERVO_ARM_OUT, Y_SERVO_ARM_IN, Z_PLATE_TOP, H + SERVO_ARM_ABOVE),
+        box(REAR_X0, -ARM_HALF_W + 0.01, Y_SERVO_ARM_OUT, Y_SERVO_ARM_IN, Z_PLATE_TOP, H + REAR_TOP))
     pivot_arm = union(
         box(-ARM_HALF_W, ARM_HALF_W, Y_PIVOT_ARM_IN, Y_PIVOT_ARM_OUT, Z_PLATE_TOP, H + PIVOT_ARM_ABOVE),
         box(REAR_X0, -ARM_HALF_W + 0.01, Y_PIVOT_ARM_IN, Y_PIVOT_ARM_OUT, Z_PLATE_TOP, H + REAR_TOP))
@@ -389,33 +385,39 @@ def make_pan_yoke():
         horn_pilot_slots_z(Z_PLATE_BOT - 1, Z_PLATE_TOP + 1),
         # Tilt servo window; the servo's far end points down
         box(-SV_WID / 2.0 - CL_POCKET, SV_WID / 2.0 + CL_POCKET,
-            Y_SERVO_ARM_OUT - 1, Y_SERVO_EAR + 1,
+            Y_SERVO_ARM_OUT - 1, Y_SERVO_ARM_IN + 1,
             H - SV_FAR - CL_POCKET, H + SV_SHAFT_OFF + CL_POCKET),
-        yslot(0, H - HOLE_A, "z", EAR_SLOT_LEN, M2_PILOT, Y_SERVO_ARM_OUT - 1, Y_SERVO_EAR + 1),
-        yslot(0, H - HOLE_B, "z", EAR_SLOT_LEN, M2_PILOT, Y_SERVO_ARM_OUT - 1, Y_SERVO_EAR + 1),
+        yslot(0, H - HOLE_A, "z", EAR_SLOT_LEN, M2_PILOT, Y_SERVO_ARM_OUT - 1, Y_SERVO_ARM_IN + 1),
+        yslot(0, H - HOLE_B, "z", EAR_SLOT_LEN, M2_PILOT, Y_SERVO_ARM_OUT - 1, Y_SERVO_ARM_IN + 1),
         ycyl(M3_PIVOT / 2.0, Y_PIVOT_ARM_IN - 1, Y_PIVOT_ARM_OUT + 1, 0, H),
     ]
     return solid(shape.cut(cuts), "pan_yoke")
 
 
 def make_tilt_cradle():
+    """One-piece cradle with the fixed tilt axle."""
     H = PIVOT_H
     L = CR_HALF_LEN
     W_OUT = CR_OUTER_HALF_W
     W_IN = CR_INNER_HALF_W
+    y_horn_in = Y_CR_HORN_OUT + CR_PLATE_T
+    y_shoulder = Y_PIVOT_ARM_IN - AXLE_SHOULDER_GAP
+    y_end = Y_PIVOT_ARM_IN + AXLE_ENGAGE
+    y_tip = y_end - AXLE_TIP_CHAMFER
+    r = AXLE_TIP_D / 2.0
     shape = union(
-        box(-L, L, -W_OUT, -W_IN, H - CR_BELOW, H + CR_ABOVE),
+        box(-L, L, Y_CR_HORN_OUT, y_horn_in, H - CR_BELOW, H + CR_ABOVE),
         box(-L, L, W_IN, W_OUT, H - CR_BELOW, H + CR_ABOVE),
-        box(-L, L, -W_OUT, W_OUT, H - CR_BELOW, H - CR_BELOW + CR_FLOOR_T))
+        box(-L, L, Y_CR_HORN_OUT, W_OUT, H - CR_BELOW, H - CR_BELOW + CR_FLOOR_T),
+        ycyl(AXLE_NECK_D / 2.0, W_OUT - 1, y_shoulder, 0, H),
+        ycyl(r, y_shoulder - 1, y_tip, 0, H),
+        Part.makeCone(r, r - AXLE_TIP_CHAMFER, AXLE_TIP_CHAMFER, V(0, y_tip, H), V(0, 1, 0)))
     cuts = [
         # Dual-arm horn recess in the outer face; the arm tips run out past the cradle ends
-        dual_horn_recess_y(-W_OUT - 1, Y_HORN_FLOOR, 0, H),
-        ycyl(CENTER_ACCESS_D / 2.0, -W_OUT - 1, -W_IN + 1, 0, H),
-        yslot(-9.5, H, "x", 8.0, M2_PILOT - 0.2, -W_OUT - 1, -W_IN + 1),
-        yslot(9.5, H, "x", 8.0, M2_PILOT - 0.2, -W_OUT - 1, -W_IN + 1),
-        # Pivot side: clearance hole plus captive M3 nut on the inner face
-        ycyl(M3_CLEAR / 2.0, W_IN - 1, W_OUT + 1, 0, H),
-        hex_nut_pocket_y(M3_NUT_AF, 0, H, W_IN - 1, W_IN + M3_NUT_H),
+        dual_horn_recess_y(Y_CR_HORN_OUT - 1, Y_HORN_FLOOR, 0, H),
+        ycyl(CENTER_ACCESS_D / 2.0, Y_CR_HORN_OUT - 1, y_horn_in + 1, 0, H),
+        yslot(-9.5, H, "x", 8.0, M2_PILOT - 0.2, Y_CR_HORN_OUT - 1, y_horn_in + 1),
+        yslot(9.5, H, "x", 8.0, M2_PILOT - 0.2, Y_CR_HORN_OUT - 1, y_horn_in + 1),
         # Laser holder bolts through the floor
         zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, -LH_BOLT_X, 0),
         zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, LH_BOLT_X, 0),
@@ -434,13 +436,6 @@ def make_laser_holder():
         zcyl(M3_TAP / 2.0, z_bot - 1, z_bot + LH_BOLT_DEPTH, LH_BOLT_X, 0),
     ]
     return solid(shape.cut(cuts), "laser_holder")
-
-
-def make_pivot_spacer():
-    y0 = CR_OUTER_HALF_W + (PIVOT_SIDE_GAP - PIVOT_SPACER_W) / 2.0
-    shape = ycyl(PIVOT_SPACER_D / 2.0, y0, y0 + PIVOT_SPACER_W, 0, PIVOT_H)
-    return solid(shape.cut(ycyl(M3_CLEAR / 2.0, y0 - 1, y0 + PIVOT_SPACER_W + 1, 0, PIVOT_H)),
-                 "pivot_spacer")
 
 
 def dovetail(cl, extra_h):
@@ -598,16 +593,12 @@ def make_vitamins():
     tilt_horn = make_horn_local()
     tilt_horn.rotate(V(0, 0, 0), V(0, 0, 1), 90)
     laser = xcyl(LASER_D / 2.0, LH_HALF_LEN - LASER_LEN, LH_HALF_LEN, 0, PIVOT_H)
-    pivot = union(
-        ycyl(1.5, Y_PIVOT_ARM_OUT - PIVOT_SCREW_LEN, Y_PIVOT_ARM_OUT, 0, PIVOT_H),
-        ycyl(2.75, Y_PIVOT_ARM_OUT, Y_PIVOT_ARM_OUT + 3.0, 0, PIVOT_H))
     return {
         "pan_servo": (_apply(make_servo_local(), m_pan), "fixed"),
         "pan_horn": (_apply(make_horn_local(), m_pan), "pan"),
         "tilt_servo": (_apply(make_servo_local(), m_tilt), "pan"),
         "tilt_horn": (_apply(tilt_horn, m_tilt), "tilt"),
         "laser": (laser, "tilt"),
-        "pivot_screw": (pivot, "tilt"),
         "webcam": (make_webcam(), "fixed"),
     }
 
@@ -620,7 +611,6 @@ def make_printed_parts():
         "pan_yoke": (make_pan_yoke(), "pan"),
         "tilt_cradle": (make_tilt_cradle(), "tilt"),
         "laser_holder": (make_laser_holder(), "tilt"),
-        "pivot_spacer": (make_pivot_spacer(), "tilt"),
         "camera_stage": (make_camera_stage(), "fixed"),
     }
 
@@ -653,9 +643,6 @@ def print_orientation(name, shape):
     elif name in ("camera_stage", "camera_fit_test"):
         # On its side, so the slot walls flex along the layers instead of across them
         out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), 90)).multiply(out.Placement)
-    elif name == "pivot_spacer":
-        # Flat on the bed, so the hole prints round
-        out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(1, 0, 0), 90)).multiply(out.Placement)
     bb = out.BoundBox
     move = App.Placement(V(-bb.Center.x, -bb.Center.y, -bb.ZMin), App.Rotation())
     out.Placement = move.multiply(out.Placement)
@@ -665,10 +652,10 @@ def print_orientation(name, shape):
 COLORS = {
     "base_plate": (0.25, 0.27, 0.30), "riser": (0.20, 0.45, 0.70),
     "pan_yoke": (0.90, 0.55, 0.15), "tilt_cradle": (0.20, 0.65, 0.40),
-    "laser_holder": (0.80, 0.25, 0.25), "pivot_spacer": (0.65, 0.35, 0.75), "pan_servo": (0.15, 0.25, 0.70),
+    "laser_holder": (0.80, 0.25, 0.25), "pan_servo": (0.15, 0.25, 0.70),
     "tilt_servo": (0.15, 0.25, 0.70), "pan_horn": (0.95, 0.95, 0.95),
     "tilt_horn": (0.95, 0.95, 0.95), "laser": (0.75, 0.55, 0.20),
-    "pivot_screw": (0.6, 0.6, 0.6), "camera_stage": (0.95, 0.80, 0.20),
+    "camera_stage": (0.95, 0.80, 0.20),
     "webcam": (0.12, 0.12, 0.13),
 }
 

@@ -60,7 +60,7 @@ CAM_LENS_Y = -18.0        # lens centre from the head centre; on the left seen f
 CAM_LENS_BELOW = 4.0      # lens centre below the top of the bar (est.)
 
 # Camera stage: separate part that slides onto a tapered dovetail rail on the base
-BASE_FRONT_EXT = 35.0     # base plate lengthened at the front for the stage
+BASE_FRONT_EXT = 41.0     # base plate lengthened at the front for the stage and its latch
 STAGE_X0 = 54.0           # back face of the stage, clear of the riser flange
 STAGE_D = 38.0            # front to back; the clip legs straddle it
 STAGE_W = 46.0            # side to side
@@ -77,6 +77,14 @@ DT_TAPER = 0.6            # rail gets this much narrower towards the front, so i
 DT_ANGLE = 30.0           # flank angle from vertical
 DT_CL = 0.1               # per side, groove over rail
 DT_STOP = 3.0             # solid end of the groove at the back of the stage; the stage pushes home onto it
+LATCH_L = 16.0            # snap latch tongue sticking forward from the stage foot
+LATCH_T = 1.6             # tongue thickness; thin so it springs up over the base edge
+LATCH_W = 10.0
+LATCH_Y = 14.0            # tongue centre, to one side of the dovetail and the home arrow
+LATCH_GAP = 0.3           # tongue underside above the base top
+LATCH_BUMP = 0.8          # how far the bump at the tongue tip drops into the base pocket
+LATCH_BUMP_L = 2.5        # bump length; its back is a ramp, its front is the locking face
+LATCH_POCKET_CL = 0.3     # pocket clearance around the bump
 
 # Printing clearances
 CL_POCKET = 0.25      # per side, servo pockets
@@ -314,6 +322,11 @@ def make_base_plate():
     pts = [V(front - 2, 0, BASE_T - 0.6), V(front - 12, 5, BASE_T - 0.6),
            V(front - 12, -5, BASE_T - 0.6), V(front - 2, 0, BASE_T - 0.6)]
     cuts.append(Part.Face(Part.makePolygon(pts)).extrude(V(0, 0, 2)))
+    # Pocket the stage latch bump clicks into when the stage is fully home
+    tip = STAGE_X1 + LATCH_L
+    c = LATCH_POCKET_CL
+    cuts.append(box(tip - LATCH_BUMP_L - c, tip + c, LATCH_Y - LATCH_W / 2.0 - c, LATCH_Y + LATCH_W / 2.0 + c,
+                    BASE_T - LATCH_BUMP - 0.4, BASE_T + 1))
     base = shape.cut(cuts)
     base = union(base, dovetail(0.0, 0.0))
     # Four building-block plug pins matching the riser's four M3_CLEAR flange holes
@@ -475,8 +488,19 @@ def make_camera_stage():
     the U slot stops it sliding sideways or twisting, the 38 mm block between the clip legs
     stops it rocking front to back, and the snap lips over the bar edges stop it lifting off.
     Spread the slot walls with your thumbs to take the camera off."""
-    shape = stage_body(BASE_T)
-    return solid(shape.cut(dovetail(DT_CL, 0.2)), "camera_stage")
+    shape = stage_body(BASE_T).cut(dovetail(DT_CL, 0.2))
+    # Snap latch: a springy tongue forward from the stage foot. Its tip bump rides up over the
+    # base front edge and clicks into a pocket when the stage is home, so it cannot slide forward.
+    # Lift the tongue tip to release.
+    z0 = BASE_T + LATCH_GAP
+    y0, y1 = LATCH_Y - LATCH_W / 2.0, LATCH_Y + LATCH_W / 2.0
+    tip = STAGE_X1 + LATCH_L
+    tongue = box(STAGE_X1 - 0.01, tip, y0, y1, z0, z0 + LATCH_T)
+    low = BASE_T - LATCH_BUMP
+    pts = [V(tip, y0, z0 + 0.01), V(tip, y0, low), V(tip - 1.0, y0, low),
+           V(tip - LATCH_BUMP_L, y0, z0 + 0.01), V(tip, y0, z0 + 0.01)]
+    bump = Part.Face(Part.makePolygon(pts)).extrude(V(0, LATCH_W, 0))
+    return solid(union(shape, tongue, bump), "camera_stage")
 
 
 def make_camera_fit_test():

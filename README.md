@@ -30,7 +30,7 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 | `0_fit_test_print_first` | 76 x 38 x 5 | 15 g | Flat |
 | `0_horn_fit_test` (optional, horn only) | 38 x 13 x 3 | 1.4 g | Flat |
 | `0_camera_fit_test` (optional, webcam clip only) | 38 x 46 x 20 | about 25 g | On its side |
-| `1_base_plate` | 175 x 140 x 11 | 145 g | Flat |
+| `1_base_plate` | 181 x 140 x 11 | about 190 g | Flat |
 | `2_riser` | 92 x 92 x 83 | 120 g | Flange down |
 | `3_pan_yoke` | 60 x 66 x 44 | 38 g | Plate down |
 | `4_tilt_cradle` | 28 x 34 x 21 | 9 g | Floor down |
@@ -70,7 +70,7 @@ Centre both servos at 90 degrees with the Arduino before fitting the horns.
 9. **Laser.** Tilt the cradle to reach underneath, and bolt the holder on through the floor. Slide in the laser so it is flush at the front, then gently tighten the set screw.
 10. **Cables.** Route the tilt servo cable into the upper window and out of the lower one. Leave a loose loop of about 100 mm so it can follow the pan motion. Run the servos slowly the first time, in case anything catches.
 
-11. **Camera stage.** Slide the stage onto the dovetail rail at the front of the base, from the front edge, and push it firmly home until it wedges tight against the rail end.
+11. **Camera stage.** Slide the stage onto the dovetail rail at the front of the base, from the front edge, and push it firmly home until the latch tongue at its front clicks into the pocket in the base. To remove it, lift the tongue tip with a fingernail and slide the stage forward.
 12. **Webcam.** Hang the C270 clip over the stage like the top of a monitor: bar in the U slot, long leg down the back, camera facing the arrow. Press the bar down until the snap lips click over its edges. To remove it, spread the two slot walls with your thumbs and lift.
 
 **Safety:** treat the laser as eye-unsafe. Keep the beam below eye level, and test with the laser unpowered first.

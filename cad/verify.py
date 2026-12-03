@@ -91,6 +91,12 @@ capture = arm.CAM_CLIP_W / 2.0 - (arm.STAGE_SLOT_W / 2.0 - arm.LIP_IN)
 check(0.3 <= capture <= 1.0, "snap lips reach %.2f mm over each edge of the clip bar" % capture)
 leg_gap = arm.Z_BAR_TOP - arm.CAM_BACK_LEG - arm.BASE_T
 check(leg_gap >= 2.0, "back leg of the clip stops %.1f mm above the base plate" % leg_gap)
+strain = 1.5 * arm.LATCH_T * (arm.LATCH_BUMP + arm.LATCH_GAP) / arm.LATCH_L ** 2
+check(strain <= 0.015, "stage latch tongue bends to %.2f%% strain riding over the base edge (PLA limit about 2%%)" % (strain * 100))
+pocket_wall = arm.BASE_X1 - (arm.STAGE_X1 + arm.LATCH_L + arm.LATCH_POCKET_CL)
+check(pocket_wall >= 2.0, "base plate keeps %.1f mm of material in front of the latch pocket" % pocket_wall)
+check(arm.LATCH_Y - arm.LATCH_W / 2.0 > arm.DT_W / 2.0 + arm.DT_CL + 0.5,
+      "latch tongue is clear of the dovetail groove")
 cam_bb = items["webcam"][0].BoundBox
 for down in (22, 25):
     beam_z = arm.PIVOT_H - cam_bb.XMax * math.tan(math.radians(down))

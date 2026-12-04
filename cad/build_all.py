@@ -21,7 +21,9 @@ for path in (STL_DIR, STEP_DIR):
 printed = {name: shape for name, (shape, _) in arm.make_printed_parts().items()}
 printed["fit_test"] = arm.make_fit_test()
 printed["horn_fit_test"] = arm.make_horn_fit_test()
-SPECIAL_STEMS = {"fit_test": "0_fit_test_print_first", "horn_fit_test": "0_horn_fit_test"}
+printed["camera_fit_test"] = arm.make_camera_fit_test()
+SPECIAL_STEMS = {"fit_test": "0_fit_test_print_first", "horn_fit_test": "0_horn_fit_test",
+                 "camera_fit_test": "0_camera_fit_test"}
 
 for index, (name, shape) in enumerate(printed.items(), start=1):
     oriented = arm.print_orientation(name, shape)

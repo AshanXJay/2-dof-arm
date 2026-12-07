@@ -39,8 +39,8 @@ HORN_TIP_LEN = 15.95  # hub centre to the end of one arm tip
 HORN_TIP_R = 1.9      # arm tip radius (3.8 wide at the tip)
 HORN_ROOT_W = 5.5     # arm width at the hub centre, tapering to the tip
 
-# Generic laser: 6 mm barrel module
-LASER_D = 6.0
+# Laser pointer: 13 mm outside diameter (measured by the owner); length not measured yet
+LASER_D = 13.0
 LASER_LEN = 12.0
 
 # Webcam: Logitech C270 (M/N V-U0018, P/N 860-000441), hung on a printed stage by its own clip.
@@ -148,10 +148,14 @@ AXLE_ENGAGE = 3.6     # tip length inside the yoke arm; short enough to drop in 
 
 # Laser holder
 LH_HALF_LEN = 10.0
-LH_HALF_W = 10.0
-LH_TOP = 8.0
-LH_BOLT_X = 7.0
-LH_BOLT_DEPTH = 5.0
+LH_WALL = 3.0         # plastic round the laser bore
+LH_PIN_X = 7.0        # two pins under the holder, pressed into the cradle floor holes
+LH_PIN_Y = -9.8       # beside the bore, on the side with room in the cradle
+LH_PIN_CL = 0.05      # on diameter, pin in the M3_CLEAR hole; light press fit once printed
+LH_PIN_LEN = 2.8      # stops just short of the floor underside
+LH_PIN_CHAMFER = 0.3
+LH_PIN_WALL = 1.0     # holder plastic outside the pins
+LASER_TEST_LEN = 8.0  # length of the laser fit test slice
 
 # Pan and tilt angles for the assembly in the FCStd file
 POSE_PAN = 0.0
@@ -418,9 +422,9 @@ def make_tilt_cradle():
         ycyl(CENTER_ACCESS_D / 2.0, Y_CR_HORN_OUT - 1, y_horn_in + 1, 0, H),
         yslot(-9.5, H, "x", 8.0, M2_PILOT - 0.2, Y_CR_HORN_OUT - 1, y_horn_in + 1),
         yslot(9.5, H, "x", 8.0, M2_PILOT - 0.2, Y_CR_HORN_OUT - 1, y_horn_in + 1),
-        # Laser holder bolts through the floor
-        zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, -LH_BOLT_X, 0),
-        zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, LH_BOLT_X, 0),
+        # Holes for the laser holder's two pins
+        zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, -LH_PIN_X, LH_PIN_Y),
+        zcyl(M3_CLEAR / 2.0, H - CR_BELOW - 1, H - CR_BELOW + CR_FLOOR_T + 1, LH_PIN_X, LH_PIN_Y),
     ]
     return solid(shape.cut(cuts), "tilt_cradle")
 
@@ -428,14 +432,31 @@ def make_tilt_cradle():
 def make_laser_holder():
     H = PIVOT_H
     z_bot = H - CR_BELOW + CR_FLOOR_T
-    shape = box(-LH_HALF_LEN, LH_HALF_LEN, -LH_HALF_W, LH_HALF_W, z_bot, H + LH_TOP)
+    r_bore = (LASER_D + CL_BORE) / 2.0
+    top = H + r_bore + LH_WALL
+    y_side = r_bore + LH_WALL
+    pin_r = (M3_CLEAR - LH_PIN_CL) / 2.0
+    y_pin_side = LH_PIN_Y - pin_r - LH_PIN_WALL
+    shape = box(-LH_HALF_LEN, LH_HALF_LEN, y_pin_side, y_side, z_bot, top)
     cuts = [
-        xcyl((LASER_D + CL_BORE) / 2.0, -LH_HALF_LEN - 1, LH_HALF_LEN + 1, 0, H),
-        zcyl(M3_TAP / 2.0, H, H + LH_TOP + 1),  # set screw onto the barrel
-        zcyl(M3_TAP / 2.0, z_bot - 1, z_bot + LH_BOLT_DEPTH, -LH_BOLT_X, 0),
-        zcyl(M3_TAP / 2.0, z_bot - 1, z_bot + LH_BOLT_DEPTH, LH_BOLT_X, 0),
+        xcyl(r_bore, -LH_HALF_LEN - 1, LH_HALF_LEN + 1, 0, H),
+        zcyl(M3_TAP / 2.0, H, top + 1),  # set screw onto the barrel
     ]
-    return solid(shape.cut(cuts), "laser_holder")
+    shape = shape.cut(cuts)
+    pins = []
+    z_tip = z_bot - LH_PIN_LEN
+    for x in (-LH_PIN_X, LH_PIN_X):
+        pins.append(zcyl(pin_r, z_tip + LH_PIN_CHAMFER, z_bot + 0.01, x, LH_PIN_Y))
+        pins.append(Part.makeCone(pin_r - LH_PIN_CHAMFER, pin_r, LH_PIN_CHAMFER,
+                                  V(x, LH_PIN_Y, z_tip), V(0, 0, 1)))
+    return solid(union(shape, *pins), "laser_holder")
+
+
+def make_laser_fit_test():
+    """Short slice of the laser holder through its set screw: checks the bore and the screw."""
+    half = LASER_TEST_LEN / 2.0
+    keep = box(-half, half, -50, 50, 0, 300)
+    return solid(make_laser_holder().common(keep), "laser_fit_test")
 
 
 def dovetail(cl, extra_h):
@@ -637,7 +658,7 @@ def posed(shape, group, pan_deg, tilt_deg):
 def print_orientation(name, shape):
     """Part moved to its recommended print pose, sitting on z = 0 and centred in XY."""
     out = shape.copy()
-    if name == "laser_holder":
+    if name in ("laser_holder", "laser_fit_test"):
         # Front face on the bed, so the laser bore prints vertical and truly round
         out.Placement = App.Placement(V(0, 0, 0), App.Rotation(V(0, 1, 0), 90)).multiply(out.Placement)
     elif name in ("camera_stage", "camera_fit_test"):

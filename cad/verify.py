@@ -134,9 +134,23 @@ ear_edge = arm.SV_WID / 2.0 + arm.CL_POCKET
 check(arm.ARM_HALF_W - ear_edge >= 4.0, "servo arm side wall is %.2f mm" % (arm.ARM_HALF_W - ear_edge))
 check(arm.PIVOT_H - arm.AXIS_TO_PLATE < arm.PIVOT_H - arm.HOLE_B - arm.M2_PILOT,
       "lower ear slot is clear of the yoke plate")
-floor_gap = (arm.PIVOT_H - (arm.LASER_D + arm.CL_BORE) / 2.0) - (
-    arm.PIVOT_H - arm.CR_BELOW + arm.CR_FLOOR_T + arm.LH_BOLT_DEPTH)
-check(floor_gap >= 0.5, "holder bolt holes stop %.2f mm short of the laser bore" % floor_gap)
+r_bore = (arm.LASER_D + arm.CL_BORE) / 2.0
+under = (arm.PIVOT_H - r_bore) - (arm.PIVOT_H - arm.CR_BELOW + arm.CR_FLOOR_T)
+check(under >= 1.5, "holder keeps %.2f mm of plastic under the laser bore" % under)
+z_floor = arm.PIVOT_H - arm.CR_BELOW
+pin_d = arm.M3_CLEAR - arm.LH_PIN_CL
+check(0 < arm.LH_PIN_CL <= 0.1, "holder pins (%.2f mm) are a light press fit in the cradle holes (%.2f mm)" % (
+    pin_d, arm.M3_CLEAR))
+check(arm.LH_PIN_LEN < arm.CR_FLOOR_T, "holder pins (%.1f mm) do not stick out under the cradle floor (%.1f mm)" % (
+    arm.LH_PIN_LEN, arm.CR_FLOOR_T))
+seated = 0
+for x in (-arm.LH_PIN_X, arm.LH_PIN_X):
+    probe = arm.zcyl(pin_d / 2.0 - 0.05, z_floor + arm.CR_FLOOR_T - arm.LH_PIN_LEN + 0.5,
+                     z_floor + arm.CR_FLOOR_T - 0.1, x, arm.LH_PIN_Y)
+    if (probe.common(items["laser_holder"][0]).Volume > 0.9 * probe.Volume
+            and probe.common(items["tilt_cradle"][0]).Volume < 1e-4):
+        seated += 1
+check(seated == 2, "both holder pins sit inside the cradle floor holes (%d/2)" % seated)
 
 print("--- Assembly order")
 

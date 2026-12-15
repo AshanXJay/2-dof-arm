@@ -20,6 +20,7 @@ A direct-drive pan-tilt arm for 3D printing, modelled in FreeCAD. It holds a las
 | `cad/render.py` | Regenerates the images in `docs/` |
 | `stl/` | Print files, already in print orientation |
 | `step/` | One STEP per part, plus the assembly (also opens in SolidWorks) |
+| `software/` | Laptop vision (YOLO object and laser dot) and the Arduino servo controller; see [software/README.md](software/README.md) |
 
 ## Parts to print
 
@@ -50,6 +51,8 @@ Print `0_fit_test` first. Sizes are as printed. Weights are for solid PLA, so re
 | M4 screws or clamps | 2-4 | Fix the base to the table |
 | Laser pointer, 13 mm diameter | 1 | Laser |
 | Logitech C270 webcam | 1 | Camera, clipped onto the stage |
+| Arduino Uno or Nano | 1 | Servo controller |
+| 5 V supply, at least 1 A | 1 | Servo power (not from the Arduino's 5 V pin) |
 
 ## Assembly
 
